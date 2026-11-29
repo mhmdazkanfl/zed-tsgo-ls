@@ -53,6 +53,10 @@ Merge this preset into your Zed `settings.json` or your project's `.zed/settings
 }
 ```
 
+### Launch arguments
+
+Use `lsp.tsgo-ls.binary.arguments` to customize the arguments passed to `tsc`. Include `--lsp` and `--stdio` in the list. The document highlight URI workaround runs with both default and custom arguments.
+
 ### Editor controls and TypeScript preferences
 
 The extension enables all TypeScript inlay hint categories, reference and implementation CodeLenses, diagnostics, import completions, and formatting by default. Use Zed settings to control how these features appear or run.

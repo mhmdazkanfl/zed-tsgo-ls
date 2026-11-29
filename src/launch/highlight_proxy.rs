@@ -1,23 +1,35 @@
+mod launcher;
+
 use zed_extension_api as z;
 
-const PROXY: &str = concat!(
-    include_str!("highlight_proxy.cjs"),
-    "\nrun();"
-);
+const PROXY: &str = include_str!("highlight_proxy.cjs");
 
 pub(super) struct Runtime {
     node: String,
     directory: std::path::PathBuf,
+    launcher: Option<&'static str>,
+    windows_worktree: Option<String>,
 }
 
 impl Runtime {
-    pub(super) fn resolve() -> z::Result<Self> {
+    pub(super) fn resolve(overrides_arguments: bool, worktree: &z::Worktree) -> z::Result<Self> {
         let node = z::node_binary_path()?;
         let directory = std::env::current_dir()
             .map_err(|error| format!("Failed to resolve the extension directory: {error}"))?;
+        // Zed overwrites the command arguments when binary.arguments is set.
+        // Select a launcher that configures the proxy through its environment.
+        let os = z::current_platform().0;
+        let launcher = overrides_arguments
+            .then(|| launcher::install(os))
+            .transpose()?;
+        // cmd.exe falls back to a local directory if Zed starts it in a UNC worktree.
+        let windows_worktree =
+            (overrides_arguments && matches!(os, z::Os::Windows)).then(|| worktree.root_path());
         Ok(Self {
             node,
             directory,
+            launcher,
+            windows_worktree,
         })
     }
 }
@@ -26,17 +38,6 @@ pub(super) fn wrap(
     mut command: z::Command,
     resolve_runtime: impl FnOnce() -> z::Result<Runtime>,
 ) -> z::Command {
-    let uses_stdio_lsp = ["--lsp", "--stdio"]
-        .into_iter()
-        .all(|flag| {
-            command
-                .args
-                .iter()
-                .any(|arg| arg == flag)
-        });
-    if !uses_stdio_lsp {
-        return command;
-    }
     match resolve_runtime() {
         Ok(runtime) => attach_highlight_proxy(&mut command, runtime),
         Err(error) => {
@@ -47,7 +48,31 @@ pub(super) fn wrap(
 }
 
 fn attach_highlight_proxy(command: &mut z::Command, runtime: Runtime) {
-    let executable = runtime.directory.join(&command.command);
+    let executable = runtime
+        .directory
+        .join(&command.command)
+        .to_string_lossy()
+        .into_owned();
+
+    if let Some(launcher) = runtime.launcher {
+        command.command = launcher.into();
+        command.env.extend([
+            (
+                "ZED_TSGO_PROXY_NODE".into(),
+                runtime.node,
+            ),
+            (
+                "ZED_TSGO_PROXY_CONFIG".into(),
+                z::serde_json::json!([
+                    executable,
+                    command.args,
+                    runtime.windows_worktree
+                ])
+                .to_string(),
+            ),
+        ]);
+        return;
+    }
 
     command.command = runtime.node;
     command.args.splice(
@@ -55,11 +80,9 @@ fn attach_highlight_proxy(command: &mut z::Command, runtime: Runtime) {
         [
             "--input-type=commonjs".into(),
             "--eval".into(),
-            PROXY.into(),
+            [PROXY, "\nrun();"].concat(),
             "--".into(),
-            executable
-                .to_string_lossy()
-                .into_owned(),
+            executable,
         ],
     );
 }
@@ -67,7 +90,7 @@ fn attach_highlight_proxy(command: &mut z::Command, runtime: Runtime) {
 #[cfg(test)]
 mod tests {
     use std::io::Write as _;
-    use std::path::PathBuf;
+    use std::path::{Path, PathBuf};
     use std::process::{Child, Command, Output, Stdio};
     use std::time::{Duration, Instant};
 
@@ -93,6 +116,8 @@ mod tests {
         Runtime {
             node: "zed-node".into(),
             directory: PathBuf::from("extension"),
+            launcher: None,
+            windows_worktree: None,
         }
     }
 
@@ -103,21 +128,83 @@ mod tests {
     }
 
     #[test]
-    fn a_server_without_lsp_starts_directly() {
-        let args = ["--stdio"];
+    fn configured_arguments_use_a_launcher_with_the_server_arguments_in_its_environment() {
+        let argument_lists: &[&[&str]] = &[
+            &["--lsp", "--stdio"],
+            &[
+                "--lsp",
+                "--stdio",
+                "--logFile",
+                "a & b with \"quotes\"",
+            ],
+            &[],
+        ];
+        for args in argument_lists {
+            let expected = server_command(args);
+            let binary = z::settings::CommandSettings {
+                path: None,
+                arguments: Some(expected.args.clone()),
+                env: Some(expected.env.iter().cloned().collect()),
+            };
 
-        let launch = wrap(server_command(&args), || Ok(runtime()));
+            let launch = super::super::server_command(
+                Path::new(&expected.command),
+                Some(binary),
+                |overrides_arguments| {
+                    assert!(overrides_arguments);
+                    Ok(Runtime {
+                        launcher: Some("tsgo-highlight-proxy.sh"),
+                        ..runtime()
+                    })
+                },
+            );
 
-        assert_launch_matches(&launch, &server_command(&args));
+            assert_eq!(
+                launch.command,
+                "tsgo-highlight-proxy.sh"
+            );
+            assert_eq!(launch.args, expected.args);
+            let env: std::collections::HashMap<_, _> = launch.env.into_iter().collect();
+            assert_eq!(env["HIGHLIGHT_PROXY_TEST"], "fixture");
+            assert_eq!(env["ZED_TSGO_PROXY_NODE"], "zed-node");
+            let config: (String, Vec<String>, Option<String>) =
+                z::serde_json::from_str(&env["ZED_TSGO_PROXY_CONFIG"]).unwrap();
+            assert_eq!(
+                config.0,
+                Path::new("extension")
+                    .join(expected.command)
+                    .to_string_lossy()
+            );
+            assert_eq!(config.1, expected.args);
+            assert_eq!(config.2, None);
+        }
     }
 
     #[test]
-    fn a_similar_argument_does_not_enable_the_stdio_proxy() {
-        let args = ["--lsp", "--stdio=false"];
+    fn default_arguments_keep_the_proxy_when_only_environment_is_configured() {
+        let direct = server_command(&["--lsp", "--stdio"]);
+        let binary = z::settings::CommandSettings {
+            path: None,
+            arguments: None,
+            env: Some(direct.env.iter().cloned().collect()),
+        };
 
-        let launch = wrap(server_command(&args), || Ok(runtime()));
+        let launch = super::super::server_command(
+            Path::new(&direct.command),
+            Some(binary),
+            |overrides_arguments| {
+                assert!(!overrides_arguments);
+                Ok(runtime())
+            },
+        );
 
-        assert_launch_matches(&launch, &server_command(&args));
+        assert_eq!(launch.command, "zed-node");
+        assert_eq!(
+            launch.args[..2],
+            ["--input-type=commonjs", "--eval"]
+        );
+        assert_eq!(launch.args[5..], direct.args);
+        assert_eq!(launch.env, direct.env);
     }
 
     #[test]
@@ -188,6 +275,8 @@ mod tests {
             Ok(Runtime {
                 node,
                 directory,
+                launcher: None,
+                windows_worktree: None,
             })
         });
         let body = r#"{"jsonrpc":"2.0","id":1,"method":"textDocument/documentHighlight","params":{"textDocument":{"uri":"file:///work/(entry).ts"},"position":{"line":0,"character":6}}}"#;

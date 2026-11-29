@@ -117,10 +117,9 @@ async function* rewriteRequests(input, platform = process.platform) {
     }
 }
 
-function run() {
-    // With --eval, the first argument after the Node executable is the server path.
-    const [binary, ...args] = process.argv.slice(1);
+function run(binary = process.argv[1], args = process.argv.slice(2), cwd) {
     const server = spawn(binary, args, {
+        cwd,
         stdio: ["pipe", "pipe", "inherit"],
         windowsHide: true,
     });
