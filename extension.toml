@@ -1,5 +1,3 @@
-#:schema ./docs/extension.schema.json
-
 id = "tsgo-ls"
 name = "TypeScript 7 Language Server"
 description = "TypeScript v7's native language server."
