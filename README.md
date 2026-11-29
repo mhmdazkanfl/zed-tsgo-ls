@@ -53,11 +53,22 @@ Merge this preset into your Zed `settings.json` or your project's `.zed/settings
 }
 ```
 
-### Inlay hints, CodeLens, and navigation
+### Editor controls and TypeScript preferences
 
-The extension enables parameter names for literal arguments, inferred variable type hints, and reference and implementation CodeLenses by default. Zed controls their visibility through `inlay_hints.enabled` and `code_lens`. Click a CodeLens to see its locations.
+The extension enables all TypeScript inlay hint categories, reference and implementation CodeLenses, diagnostics, import completions, and formatting by default. Use Zed settings to control how these features appear or run.
 
-Set server preferences under `lsp.tsgo-ls.settings`. TypeScript applies the `editor`, `javascript`, `typescript`, and `js/ts` sections in that order. The extension puts its defaults in `editor`. This example requests parameter names for all arguments, disables variable type hints and reference lenses, and makes Go to Definition prefer original source when available. [TypeScript settings](docs/compability.md#workspace-preferences)
+| Feature | Zed settings |
+| --- | --- |
+| Inlay hints | `inlay_hints.enabled` controls visibility. Use `show_parameter_hints` for argument labels, `show_type_hints` for inferred types, and `show_other_hints` for enum member values. |
+| CodeLens | `code_lens` controls display. Click a CodeLens to see its locations. |
+| Diagnostics | `diagnostics_max_severity` filters diagnostics in the editor. |
+| Completions | `show_completions_on_input` controls whether typing opens the menu. Manual completion is still available. |
+| JSX tag closing | `jsx_tag_auto_close.enabled` controls Zed's built-in tag closing. |
+| Formatting | `formatter` selects the formatter. `format_on_save` and `use_on_type_format` control when Zed asks it to format. |
+
+For generated edits such as Organize Imports, the extension uses Zed's TypeScript `tab_size` as a shared default for JavaScript, JSX, TypeScript, and TSX. To change that width for the server, set `editor.tabSize` under `lsp.tsgo-ls.settings`. An omitted `editor.indentSize` inherits that width. Use `editor.convertTabsToSpaces` to set whether generated edits use spaces. Format Buffer uses the current buffer's Zed settings.
+
+Set finer-grained TypeScript preferences under `lsp.tsgo-ls.settings`. TypeScript applies the `editor`, `javascript`, `typescript`, and `js/ts` sections in that order. The extension puts its defaults in `editor`. This example limits argument labels to literals, disables variable type hints and reference lenses, and makes Go to Definition prefer original source when available. [TypeScript settings](docs/compability.md#workspace-preferences)
 
 ```json
 {
@@ -66,7 +77,7 @@ Set server preferences under `lsp.tsgo-ls.settings`. TypeScript applies the `edi
       "settings": {
         "js/ts": {
           "inlayHints": {
-            "parameterNames": { "enabled": "all" },
+            "parameterNames": { "enabled": "literals" },
             "variableTypes": { "enabled": false }
           },
           "referencesCodeLens": { "enabled": false },
