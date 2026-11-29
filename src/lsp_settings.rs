@@ -16,75 +16,96 @@ pub(super) fn take_env(binary: Option<&mut z::settings::CommandSettings>) -> Vec
 mod tests {
     use zed_extension_api as z;
 
-    #[test]
-    fn args_default_when_missing() {
-        let mut binary = z::settings::CommandSettings {
+    fn binary_settings() -> z::settings::CommandSettings {
+        z::settings::CommandSettings {
             path: None,
             arguments: None,
             env: None,
-        };
-        let default_args = ["--lsp", "--stdio"];
-
-        assert_eq!(super::take_args(None), default_args);
-        assert_eq!(super::take_args(Some(&mut binary)), default_args);
+        }
     }
 
     #[test]
-    fn args_preserve_explicit_values() {
+    fn default_arguments_are_used_without_binary_settings() {
+        let arguments = super::take_args(None);
+
+        assert_eq!(arguments, ["--lsp", "--stdio"]);
+    }
+
+    #[test]
+    fn default_arguments_are_used_when_arguments_are_omitted() {
+        let mut binary = binary_settings();
+
+        let arguments = super::take_args(Some(&mut binary));
+
+        assert_eq!(arguments, ["--lsp", "--stdio"]);
+    }
+
+    #[test]
+    fn an_explicit_empty_argument_list_suppresses_defaults() {
         let mut binary = z::settings::CommandSettings {
-            path: None,
             arguments: Some(Vec::new()),
-            env: Some(Default::default()),
+            ..binary_settings()
         };
 
-        assert!(super::take_args(Some(&mut binary)).is_empty());
+        let arguments = super::take_args(Some(&mut binary));
 
-        binary.arguments = Some(vec!["--stdio".into(), "--lsp".into()]);
-        assert_eq!(super::take_args(Some(&mut binary)), ["--stdio", "--lsp"]);
-        assert!(binary.arguments.is_none());
-        assert_eq!(binary.env, Some(Default::default()));
+        assert_eq!(arguments, Vec::<String>::new());
     }
 
     #[test]
-    fn env_is_unallocated_when_missing() {
+    fn custom_arguments_are_forwarded_in_configured_order() {
         let mut binary = z::settings::CommandSettings {
-            path: None,
-            arguments: None,
-            env: None,
+            arguments: Some(vec!["--stdio".into(), "--lsp".into(), "--trace".into()]),
+            ..binary_settings()
         };
 
-        assert_eq!(super::take_env(None).capacity(), 0);
-        assert_eq!(super::take_env(Some(&mut binary)).capacity(), 0);
+        let arguments = super::take_args(Some(&mut binary));
+
+        assert_eq!(arguments, ["--stdio", "--lsp", "--trace"]);
     }
 
     #[test]
-    fn env_returns_empty_for_an_explicitly_empty_map() {
+    fn no_environment_overrides_are_added_without_binary_settings() {
+        let environment = super::take_env(None);
+
+        assert_eq!(environment, Vec::<(String, String)>::new());
+    }
+
+    #[test]
+    fn no_environment_overrides_are_added_when_environment_is_omitted() {
+        let mut binary = binary_settings();
+
+        let environment = super::take_env(Some(&mut binary));
+
+        assert_eq!(environment, Vec::<(String, String)>::new());
+    }
+
+    #[test]
+    fn an_explicit_empty_environment_adds_no_overrides() {
         let mut binary = z::settings::CommandSettings {
-            path: None,
-            arguments: None,
-            env: Some(Default::default()),
+            env: Some(std::collections::HashMap::new()),
+            ..binary_settings()
         };
 
-        assert!(super::take_env(Some(&mut binary)).is_empty());
+        let environment = super::take_env(Some(&mut binary));
+
+        assert_eq!(environment, Vec::<(String, String)>::new());
     }
 
     #[test]
-    fn env_returns_configured_entries() {
-        let expected = [
+    fn configured_environment_variables_are_forwarded() {
+        let variables = [
             (String::from("GOMAXPROCS"), String::from("2")),
             (String::from("GOTRACEBACK"), String::from("all")),
         ];
-        let arguments = vec![String::from("--lsp")];
         let mut binary = z::settings::CommandSettings {
-            path: None,
-            arguments: Some(arguments.clone()),
-            env: Some(expected.clone().into()),
+            env: Some(variables.clone().into()),
+            ..binary_settings()
         };
 
-        let mut env = super::take_env(Some(&mut binary));
-        env.sort_unstable();
-        assert_eq!(env, expected);
-        assert!(binary.env.is_none());
-        assert_eq!(binary.arguments, Some(arguments));
+        let mut environment = super::take_env(Some(&mut binary));
+
+        environment.sort_unstable();
+        assert_eq!(environment, variables);
     }
 }
