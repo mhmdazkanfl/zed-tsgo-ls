@@ -1,4 +1,5 @@
 mod lsp_settings;
+mod tsc;
 
 use zed_extension_api as z;
 
@@ -14,16 +15,7 @@ impl z::Extension for TsgoLs {
         language_server_id: &z::LanguageServerId,
         worktree: &z::Worktree,
     ) -> z::Result<z::Command> {
-        let mut lsp_settings =
-            z::settings::LspSettings::for_worktree(language_server_id.as_ref(), worktree)?;
-
-        let command = z::Command {
-            command: "placeholder".into(),
-            args: lsp_settings::binary::take_args(lsp_settings.binary.as_mut()),
-            env: lsp_settings::binary::take_env(lsp_settings.binary.as_mut()),
-        };
-
-        Ok(command)
+        Ok(tsc::command(language_server_id, worktree)?)
     }
 }
 

@@ -764,6 +764,7 @@ dependencies = [
 name = "zed-tsgo"
 version = "0.0.1"
 dependencies = [
+ "semver",
  "zed_extension_api",
 ]
 
