@@ -19,8 +19,8 @@ impl z::Extension for TsgoLs {
 
         let command = z::Command {
             command: "placeholder".into(),
-            args: lsp_settings::take_args(lsp_settings.binary.as_mut()),
-            env: lsp_settings::take_env(lsp_settings.binary.as_mut()),
+            args: lsp_settings::binary::take_args(lsp_settings.binary.as_mut()),
+            env: lsp_settings::binary::take_env(lsp_settings.binary.as_mut()),
         };
 
         Ok(command)
