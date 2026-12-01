@@ -17,6 +17,17 @@ impl z::Extension for TsgoLs {
     ) -> z::Result<z::Command> {
         tsc::command(language_server_id, worktree)
     }
+
+    fn language_server_initialization_options(
+        &mut self,
+        language_server_id: &z::LanguageServerId,
+        worktree: &z::Worktree,
+    ) -> z::Result<Option<z::serde_json::Value>> {
+        Ok(Some(lsp_settings::initialization_options(
+            language_server_id,
+            worktree,
+        )?))
+    }
 }
 
 z::register_extension!(TsgoLs);
