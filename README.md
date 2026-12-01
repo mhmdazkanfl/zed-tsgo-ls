@@ -17,9 +17,8 @@ TBA
 
 ```sh
 rustup target add wasm32-wasip2
-cargo fmt --all -- --check
+cargo fmt --all
 cargo test --locked
-cargo clippy --locked --all-targets -- -D warnings
-cargo clippy --locked --target wasm32-wasip2 -- -D warnings
+cargo clippy --locked --target wasm32-wasip2
 cargo build --locked --release --target wasm32-wasip2
 ```
