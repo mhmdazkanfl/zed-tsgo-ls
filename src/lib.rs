@@ -28,6 +28,17 @@ impl z::Extension for TsgoLs {
             worktree,
         )?))
     }
+
+    fn language_server_workspace_configuration(
+        &mut self,
+        language_server_id: &z::LanguageServerId,
+        worktree: &z::Worktree,
+    ) -> z::Result<Option<z::serde_json::Value>> {
+        Ok(Some(lsp_settings::workspace_configurations(
+            language_server_id,
+            worktree,
+        )?))
+    }
 }
 
 z::register_extension!(TsgoLs);
