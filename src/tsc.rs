@@ -7,6 +7,11 @@ pub(super) fn command(
     language_server_id: &z::LanguageServerId,
     worktree: &z::Worktree,
 ) -> z::Result<z::Command> {
+    z::set_language_server_installation_status(
+        language_server_id,
+        &z::LanguageServerInstallationStatus::CheckingForUpdate,
+    );
+
     let pkg = pkg::TypescriptPackage::new()?;
     let installed_version = pkg.installed_version()?;
     let latest_version = pkg.latest_version()?;
@@ -16,8 +21,23 @@ pub(super) fn command(
     };
 
     if needs_install {
-        install_package(&pkg, &latest_version)?;
+        z::set_language_server_installation_status(
+            language_server_id,
+            &z::LanguageServerInstallationStatus::Downloading,
+        );
+
+        install_package(&pkg, &latest_version).inspect_err(|err| {
+            z::set_language_server_installation_status(
+                language_server_id,
+                &z::LanguageServerInstallationStatus::Failed(err.to_owned()),
+            );
+        })?;
     }
+
+    z::set_language_server_installation_status(
+        language_server_id,
+        &z::LanguageServerInstallationStatus::None,
+    );
 
     let mut lsp_settings =
         z::settings::LspSettings::for_worktree(language_server_id.as_ref(), worktree)?;

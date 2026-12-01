@@ -15,7 +15,7 @@ impl z::Extension for TsgoLs {
         language_server_id: &z::LanguageServerId,
         worktree: &z::Worktree,
     ) -> z::Result<z::Command> {
-        Ok(tsc::command(language_server_id, worktree)?)
+        tsc::command(language_server_id, worktree)
     }
 }
 
