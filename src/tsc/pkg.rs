@@ -36,11 +36,11 @@ impl TypescriptPackage {
         z::npm_install_package(&self.name, version)
     }
 
-    pub(super) fn installed_version(&self) -> z::Result<Option<std::string::String>> {
+    pub(super) fn installed_version(&self) -> z::Result<Option<String>> {
         z::npm_package_installed_version(&self.name)
     }
 
-    pub(super) fn latest_version(&self) -> z::Result<std::string::String> {
+    pub(super) fn latest_version(&self) -> z::Result<String> {
         z::npm_package_latest_version(&self.name)
     }
 
