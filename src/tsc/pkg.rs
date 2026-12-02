@@ -2,7 +2,6 @@ use zed_extension_api as z;
 
 pub(super) struct TypescriptPackage {
     name: String,
-    manifest_path: std::path::PathBuf,
     binary_path: std::path::PathBuf,
 }
 
@@ -27,7 +26,6 @@ impl TypescriptPackage {
 
         Ok(Self {
             name,
-            manifest_path: root.join("package.json"),
             binary_path: root.join("lib").join(executable),
         })
     }
