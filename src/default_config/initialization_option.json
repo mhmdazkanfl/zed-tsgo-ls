@@ -1,3 +1,8 @@
 {
-    "codeLensShowLocationsCommandName": "editor.action.showReferences"
+    "disablePushDiagnostics": false,
+    "codeLensShowLocationsCommandName": "editor.action.showReferences",
+    "enableTelemetry": false,
+    "logVerbosity": 3,
+    "runExternalCode": true,
+    "trackFlakyDiagnostics": 0
 }

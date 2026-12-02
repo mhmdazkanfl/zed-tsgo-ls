@@ -1,35 +1,17 @@
 {
-    "js/ts": {
-        "inlayHints": {
-            "parameterNames": {
-                "enabled": "all",
-                "suppressWhenArgumentMatchesName": false
-            },
-            "parameterTypes": {
-                "enabled": true
-            },
-            "variableTypes": {
-                "enabled": true,
-                "suppressWhenTypeMatchesName": false
-            },
-            "propertyDeclarationTypes": {
-                "enabled": true
-            },
-            "functionLikeReturnTypes": {
-                "enabled": true
-            },
-            "enumMemberValues": {
-                "enabled": true
-            }
-        },
-        "implementationsCodeLens": {
-            "enabled": true,
-            "showOnAllClassMethods": true,
-            "showOnInterfaceMethods": true
-        },
-        "referencesCodeLens": {
-            "enabled": true,
-            "showOnAllFunctions": true
-        }
+    "editor": {
+        "includeInlayEnumMemberValueHints": true,
+        "includeInlayFunctionLikeReturnTypeHints": true,
+        "includeInlayFunctionParameterTypeHints": true,
+        "includeInlayParameterNameHints": "all",
+        "includeInlayParameterNameHintsWhenArgumentMatchesName": true,
+        "includeInlayPropertyDeclarationTypeHints": true,
+        "includeInlayVariableTypeHints": true,
+        "includeInlayVariableTypeHintsWhenTypeMatchesName": true,
+        "implementationsCodeLensEnabled": true,
+        "implementationsCodeLensShowOnAllClassMethods": true,
+        "implementationsCodeLensShowOnInterfaceMethods": true,
+        "referencesCodeLensEnabled": true,
+        "referencesCodeLensShowOnAllFunctions": true
     }
 }
