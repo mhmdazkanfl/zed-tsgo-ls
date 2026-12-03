@@ -1,7 +1,6 @@
 pub(crate) mod lsp_settings;
 
 mod pkg;
-mod proxy;
 
 use zed_extension_api as z;
 
