@@ -1,6 +1,7 @@
 pub(crate) mod lsp_settings;
 
 mod pkg;
+mod proxy;
 
 use zed_extension_api as z;
 
@@ -49,9 +50,7 @@ pub(super) fn command(
         env: lsp_settings::binary::take_env(lsp_settings.binary.as_mut()),
     };
 
-    // proxy::wrap(&command);
-
-    Ok(command)
+    Ok(proxy::command(command, worktree))
 }
 
 fn check_update(installed_version: &str, latest_version: &str) -> z::Result<bool> {

@@ -6,6 +6,8 @@ pub(in crate::tsc) fn take_args(binary: Option<&mut z::settings::CommandSettings
         .unwrap_or_else(|| vec!["--lsp".into(), "--stdio".into()])
 }
 
+// Zed merges the command's environment into the shell environment, then applies
+// binary.env. User values win on duplicate keys, and an empty map adds nothing.
 pub(in crate::tsc) fn take_env(
     binary: Option<&mut z::settings::CommandSettings>,
 ) -> Vec<(String, String)> {

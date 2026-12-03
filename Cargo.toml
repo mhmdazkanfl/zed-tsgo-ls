@@ -8,6 +8,7 @@ rust-version = "1.100.0"
 crate-type = ["cdylib"]
 
 [dependencies]
+fastrand = "2"
 semver = "1.0.28"
 zed_extension_api = "0.7.0"
 

@@ -1,0 +1,2 @@
+src/tsc/proxy/tsgo-proxy.sh text eol=lf
+src/tsc/proxy/tsgo-proxy.cmd text eol=crlf
