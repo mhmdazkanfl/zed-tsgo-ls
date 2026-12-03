@@ -1,4 +1,3 @@
-mod lsp_settings;
 mod tsc;
 
 use zed_extension_api as z;
@@ -23,7 +22,7 @@ impl z::Extension for TsgoLs {
         language_server_id: &z::LanguageServerId,
         worktree: &z::Worktree,
     ) -> z::Result<Option<z::serde_json::Value>> {
-        Ok(Some(lsp_settings::initialization_options(
+        Ok(Some(tsc::lsp_settings::initialization_options(
             language_server_id,
             worktree,
         )?))
@@ -34,7 +33,7 @@ impl z::Extension for TsgoLs {
         language_server_id: &z::LanguageServerId,
         worktree: &z::Worktree,
     ) -> z::Result<Option<z::serde_json::Value>> {
-        Ok(Some(lsp_settings::workspace_configurations(
+        Ok(Some(tsc::lsp_settings::workspace_configurations(
             language_server_id,
             worktree,
         )?))

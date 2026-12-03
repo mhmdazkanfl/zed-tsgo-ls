@@ -1,6 +1,8 @@
-mod pkg;
+pub(crate) mod lsp_settings;
 
-use crate::lsp_settings;
+mod pkg;
+mod proxy;
+
 use zed_extension_api as z;
 
 pub(super) fn command(
@@ -47,6 +49,8 @@ pub(super) fn command(
         args: lsp_settings::binary::take_args(lsp_settings.binary.as_mut()),
         env: lsp_settings::binary::take_env(lsp_settings.binary.as_mut()),
     };
+
+    // proxy::wrap(&command);
 
     Ok(command)
 }

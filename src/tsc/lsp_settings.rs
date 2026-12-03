@@ -1,11 +1,11 @@
-pub(crate) mod binary;
+pub(in crate::tsc) mod binary;
 
 use zed_extension_api as z;
 
 const DEFAULT_INITIALIZATION_OPTIONS: &str =
-    include_str!("default_config/initialization_option.json");
+    include_str!("lsp_settings/default_config/initialization_option.json");
 const DEFAULT_WORKSPACE_CONFIGURATIONS: &str =
-    include_str!("default_config/workspace_configuration.json");
+    include_str!("lsp_settings/default_config/workspace_configuration.json");
 
 pub(crate) fn initialization_options(
     language_server_id: &z::LanguageServerId,

@@ -1,12 +1,14 @@
 use zed_extension_api as z;
 
-pub(crate) fn take_args(binary: Option<&mut z::settings::CommandSettings>) -> Vec<String> {
+pub(in crate::tsc) fn take_args(binary: Option<&mut z::settings::CommandSettings>) -> Vec<String> {
     binary
         .and_then(|binary| binary.arguments.take())
         .unwrap_or_else(|| vec!["--lsp".into(), "--stdio".into()])
 }
 
-pub(crate) fn take_env(binary: Option<&mut z::settings::CommandSettings>) -> Vec<(String, String)> {
+pub(in crate::tsc) fn take_env(
+    binary: Option<&mut z::settings::CommandSettings>,
+) -> Vec<(String, String)> {
     binary
         .and_then(|binary| binary.env.take())
         .map_or_else(Vec::new, |env| env.into_iter().collect())
