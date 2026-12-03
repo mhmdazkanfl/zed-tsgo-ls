@@ -1,6 +1,4 @@
-mod configuration;
-mod launch;
-mod typescript;
+mod tsc;
 
 use zed_extension_api as z;
 
@@ -16,17 +14,18 @@ impl z::Extension for TsgoLs {
         language_server_id: &z::LanguageServerId,
         worktree: &z::Worktree,
     ) -> z::Result<z::Command> {
-        crate::launch::command(language_server_id, worktree)
+        tsc::command(language_server_id, worktree)
     }
 
     fn language_server_initialization_options(
         &mut self,
-        _language_server_id: &z::LanguageServerId,
-        _worktree: &z::Worktree,
+        language_server_id: &z::LanguageServerId,
+        worktree: &z::Worktree,
     ) -> z::Result<Option<z::serde_json::Value>> {
-        Ok(Some(
-            crate::configuration::initialization_options(),
-        ))
+        Ok(Some(tsc::lsp_settings::initialization_options(
+            language_server_id,
+            worktree,
+        )?))
     }
 
     fn language_server_workspace_configuration(
@@ -34,7 +33,10 @@ impl z::Extension for TsgoLs {
         language_server_id: &z::LanguageServerId,
         worktree: &z::Worktree,
     ) -> z::Result<Option<z::serde_json::Value>> {
-        crate::configuration::workspace_configuration(language_server_id, worktree).map(Some)
+        Ok(Some(tsc::lsp_settings::workspace_configurations(
+            language_server_id,
+            worktree,
+        )?))
     }
 }
 

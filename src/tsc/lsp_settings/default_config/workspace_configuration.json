@@ -1,0 +1,17 @@
+{
+    "editor": {
+        "includeInlayEnumMemberValueHints": true,
+        "includeInlayFunctionLikeReturnTypeHints": true,
+        "includeInlayFunctionParameterTypeHints": true,
+        "includeInlayParameterNameHints": "all",
+        "includeInlayParameterNameHintsWhenArgumentMatchesName": true,
+        "includeInlayPropertyDeclarationTypeHints": true,
+        "includeInlayVariableTypeHints": true,
+        "includeInlayVariableTypeHintsWhenTypeMatchesName": true,
+        "implementationsCodeLensEnabled": true,
+        "implementationsCodeLensShowOnAllClassMethods": true,
+        "implementationsCodeLensShowOnInterfaceMethods": true,
+        "referencesCodeLensEnabled": true,
+        "referencesCodeLensShowOnAllFunctions": true
+    }
+}

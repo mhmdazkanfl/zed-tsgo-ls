@@ -1,57 +1,11 @@
 "use strict";
 
 const { spawn } = require("node:child_process");
+const { statSync } = require("node:fs");
+const { dirname, resolve } = require("node:path");
 const { pipeline } = require("node:stream/promises");
 
 const headerTerminator = "\r\n\r\n";
-
-// Keep the original URI if decoding would change path boundaries or fail to preserve the path.
-function normalizeFileUri(uri, platform) {
-    const match = /^file:\/\/([^/?#]*)(\/[^?#]*)$/.exec(uri);
-    if (!match) {
-        return uri;
-    }
-    const [, authority, pathname] = match;
-    try {
-        const segments = pathname.split("/").map(decodeURIComponent);
-        if (segments.some((segment) => segment.includes("/") || segment.includes("\0")
-            || (platform === "win32" && segment.includes("\\")))) {
-            return uri;
-        }
-        if (authority === "") {
-            if (/^[a-z]:/i.test(segments[1])) {
-                segments[1] = segments[1][0].toLowerCase() + segments[1].slice(1);
-            } else if (segments[1] === "" && segments[2]) {
-                if (!segments[3] || !/^[a-z0-9._-]+$/i.test(segments[2])) {
-                    return uri;
-                }
-                // TypeScript spells UNC paths as file://server/share.
-                segments.splice(0, 2);
-            }
-        }
-        // TypeScript escapes all characters outside the URI unreserved set in each path segment.
-        const escaped = segments.map((segment) => encodeURIComponent(segment).replace(
-            /[!'()*]/g, (character) => "%" + character.charCodeAt(0).toString(16).toUpperCase(),
-        ));
-        return `file://${authority}${escaped.join("/")}`;
-    } catch {
-        return uri;
-    }
-}
-
-function normalizeHighlightRequest(message, platform) {
-    const uri = message?.params?.textDocument?.uri;
-    if (message?.method !== "textDocument/documentHighlight" || typeof uri !== "string") {
-        return;
-    }
-    const normalized = normalizeFileUri(uri, platform);
-    if (normalized !== uri) {
-        return {
-            ...message,
-            params: { ...message.params, textDocument: { ...message.params.textDocument, uri: normalized } },
-        };
-    }
-}
 
 function encodeFrame(message) {
     const body = Buffer.from(JSON.stringify(message));
@@ -109,15 +63,15 @@ async function* readFrames(input) {
     }
 }
 
-async function* rewriteRequests(input, platform = process.platform) {
+async function* rewriteRequests(input, rewriteRequest) {
     for await (const { header, body } of readFrames(input)) {
         const message = JSON.parse(body.toString("utf8"));
-        const replacement = normalizeHighlightRequest(message, platform);
+        const replacement = rewriteRequest(message);
         yield replacement === undefined ? Buffer.concat([header, body]) : encodeFrame(replacement);
     }
 }
 
-function run(binary = process.argv[1], args = process.argv.slice(2), cwd) {
+function run(binary, args, cwd, rewriteRequest) {
     const server = spawn(binary, args, {
         cwd,
         stdio: ["pipe", "pipe", "inherit"],
@@ -131,7 +85,7 @@ function run(binary = process.argv[1], args = process.argv.slice(2), cwd) {
             return;
         }
         failed = true;
-        console.error(`TypeScript highlight proxy: ${error.message}`);
+        console.error(`TypeScript proxy: ${error.message}`);
         process.exitCode = 1;
         process.stdin.destroy();
         server.kill();
@@ -145,7 +99,7 @@ function run(binary = process.argv[1], args = process.argv.slice(2), cwd) {
         }
         process.stdin.destroy();
     });
-    pipeline(process.stdin, rewriteRequests, server.stdin).catch(
+    pipeline(process.stdin, (input) => rewriteRequests(input, rewriteRequest), server.stdin).catch(
         (error) => {
             // A child can close stdin before it finishes writing or reports its exit status.
             if (!exited && error.code !== "EPIPE") {
@@ -154,6 +108,21 @@ function run(binary = process.argv[1], args = process.argv.slice(2), cwd) {
         },
     );
     pipeline(server.stdout, process.stdout).catch(fail);
+}
+
+if (require.main === module) {
+    const { normalizeHighlightRequest } = require("./highlight.cjs");
+    const [binary, args, worktree] = JSON.parse(process.env.ZED_TSGO_PROXY_CONFIG);
+    delete process.env.ZED_TSGO_PROXY_CONFIG;
+    delete process.env.ZED_TSGO_PROXY_NODE;
+
+    let cwd;
+    if (worktree != null) {
+        const stat = statSync(worktree, { throwIfNoEntry: false });
+        cwd = stat?.isDirectory() ? worktree : dirname(worktree);
+    }
+
+    run(resolve(__dirname, binary), args, cwd, normalizeHighlightRequest);
 }
 
 module.exports = { rewriteRequests };
