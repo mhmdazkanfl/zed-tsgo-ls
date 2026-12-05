@@ -6,6 +6,25 @@ Use the TypeScript 7 language server in Zed to edit TypeScript, TSX, JavaScript,
 
 1. Install Rust with `rustup`, then clone this repository. Zed needs Rust to build the extension.
 2. Open Zed and run `zed: install dev extension`. Select the folder that contains `extension.toml`. [Zed’s guide to installing a dev extension](https://zed.dev/docs/extensions/developing-extensions#developing-an-extension-locally)
+3. Run `zed: open settings file` from the command palette and merge these `languages` entries into your `settings.json` to enable `tsgo-ls`. The `JavaScript` entry also covers `.jsx` files.
+
+   ```json
+   {
+     "languages": {
+       "TypeScript": {
+         "language_servers": ["tsgo-ls", "!vtsls", "!typescript-language-server", "..."]
+       },
+       "TSX": {
+         "language_servers": ["tsgo-ls", "!vtsls", "!typescript-language-server", "..."]
+       },
+       "JavaScript": {
+         "language_servers": ["tsgo-ls", "!vtsls", "!typescript-language-server", "..."]
+       }
+     }
+   }
+   ```
+
+   The `!` entries disable Zed’s other TypeScript servers, and `"..."` includes the other available language servers. [Zed’s guide to choosing language servers](https://zed.dev/docs/configuring-languages#choosing-language-servers)
 
 Zed uses `tsgo-ls` as the name for both the extension and the language server.
 
